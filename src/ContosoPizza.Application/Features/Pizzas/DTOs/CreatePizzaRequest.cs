@@ -2,8 +2,6 @@ using ContosoPizza.Domain.Enums;
 
 namespace ContosoPizza.Application.Features.Pizzas.DTOs;
 
-
-
 /// <summary>
 /// DTO para criação de uma nova pizza
 /// </summary>

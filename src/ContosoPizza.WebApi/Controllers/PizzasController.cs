@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using ContosoPizza.Domain.Entities;
 using ContosoPizza.Domain.Interfaces;
-using ContosoPizza.Application.DTOs.Pizza;
-
+using ContosoPizza.Application.Features.Pizzas.DTOs;
+using ContosoPizza.Application.Mappings;
 
 
 
@@ -39,8 +39,7 @@ public class PizzasController : ControllerBase
     {
         _logger.LogInformation("Buscando todas as pizzas.");
         var pizzas = await _repository.ObterTodasAsync(cancellationToken);
-        return Ok(pizzas.Select(p => MapToResponse(p)));
-
+        return Ok(pizzas.Select(p => p.ToResponse()));
     }
 
 
@@ -67,7 +66,7 @@ public class PizzasController : ControllerBase
             return NotFound(new { Message = "Pizza não encontrada." });
         }
 
-        return Ok(MapToResponse(pizza));
+        return Ok(pizza.ToResponse());
     }
 
 
@@ -94,7 +93,7 @@ public class PizzasController : ControllerBase
 
             _logger.LogInformation("Pizza criada com sucesso. ID: {PizzaId}", pizza.Id);
 
-            var response = MapToResponse(pizza);
+            var response = pizza.ToResponse();
             return CreatedAtAction(nameof(GetById), new {Id = pizza.Id}, response);
         }
         catch (ArgumentException ex)
@@ -182,27 +181,6 @@ public class PizzasController : ControllerBase
             _logger.LogWarning("Erro ao desativar pizza com ID: {PizzaId}. Mensagem: {Message}", id, ex.Message);
             return BadRequest(new { Message = ex.Message });
         }
-    }
-
-    /// ============================================
-    // Método privado de mapeamento
-    // ============================================
-    
-    /// <summary>
-    /// Mapeia entidade Pizza para DTO PizzaResponse
-    /// </summary>
-    private static PizzaResponse MapToResponse(Pizza pizza)
-    {
-        return new PizzaResponse(
-            pizza.Id,
-            pizza.Nome,
-            pizza.Descricao,
-            pizza.Preco,
-            pizza.Tamanho,
-            pizza.Ativa,
-            pizza.DataCriacao,
-            pizza.DataAtualizacao
-        );
     }
 }
 

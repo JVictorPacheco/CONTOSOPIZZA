@@ -1,6 +1,5 @@
 namespace ContosoPizza.Application.Features.Pizzas.DTOs;
 
-
 /// <summary>
 /// DTO de resposta com dados da pizza
 /// </summary>
