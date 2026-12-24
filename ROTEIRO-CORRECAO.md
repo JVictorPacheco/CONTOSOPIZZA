@@ -16,24 +16,24 @@
 ## 📍 Onde paramos
 
 - **Fase:** 2 — Migrar para .NET 10
-- **Passo atual:** 2.2 — Atualizar os pacotes (EF Core e OpenAPI para `10.*`, SqlServer → Npgsql)
-- **Branch:** `fix/restaurar-api` (no GitHub desde 2026-12-17; último commit `8b25d8f`)
-- **Próxima ação:** terminar o 2.2: trocar o `SqlServer` pelo `Npgsql.EntityFrameworkCore.PostgreSQL` 10.* e levar os outros pacotes `Microsoft.*` para 10.*; preencher a tabela de pacotes.
+- **Passo atual:** 2.3 — Incluir o projeto de testes na solução
+- **Branch:** `fix/restaurar-api` (no GitHub desde 2026-12-17; último commit `7232972`)
+- **Próxima ação:** `dotnet sln add Tests/ContosoPizza.UnitTests` e conferir no `dotnet build` que aparecem 5 projetos.
 
 ---
 
 ## 🧠 Memória: como o projeto está hoje
 
 > Foto rápida do estado real do código. Atualize sempre que algo daqui mudar.
-> Última conferência: 2026-12-23 (PC de casa).
+> Última conferência: 2026-12-24 (PC de casa).
 
 | Assunto | Estado atual | Onde vai ser resolvido |
 |---|---|---|
 | Compilação | ✅ 4 projetos compilam em `net10.0` (SDK 10.0.405 via `global.json`) | — |
 | Escopo | Definido em 2026-12-23: cardápio, ingredientes, clientes, pedidos com personalização, pagamento e entrega simulados (`specs/spec.md`). Hoje só existe o cardápio (entidade `Pizza`) | Fases 5 a 8 |
 | Arquitetura | Decidido: **CQRS com MediatR** + FluentValidation, Controllers. Hoje o MediatR está instalado, mas não há comandos nem handlers; o controller chama o repositório direto | Fases 3 e 5 |
-| Banco escolhido | **Supabase** (PostgreSQL gerenciado). Provider do EF Core: **Npgsql**. Testes com Testcontainers | Fase 4 |
-| SQL Server | ❌ **Nunca foi usado**: não há `UseSqlServer`, `AddDbContext` nem migrations. O pacote `Microsoft.EntityFrameworkCore.SqlServer` era só sobra no `.csproj` | Removido no passo 2.2 |
+| Banco escolhido | **Supabase** (PostgreSQL gerenciado). Provider do EF Core: **Npgsql** `10.0.4`, já instalado na Infrastructure (passo 2.2). Testes com Testcontainers | Fase 4 |
+| SQL Server | ❌ **Nunca foi usado**: não há `UseSqlServer`, `AddDbContext` nem migrations. O pacote `Microsoft.EntityFrameworkCore.SqlServer` era só sobra no `.csproj` | ✅ Removido no passo 2.2 (commit `7232972`) |
 | `Program.cs` | Modelo "weatherforecast": não registra controllers, `DbContext` nem repositórios | Fase 3 |
 | `ApplicationDbContext` | Existe na Infrastructure, mas ninguém o registra | Fase 3 / 4 |
 | Migrations | Nenhuma (foram apagadas) | Fase 4 (passo 4.5) |
@@ -42,7 +42,7 @@
 | `Dockerfile` | Usa a imagem `sdk:9.0`: compila com .NET 9 | Fase 2 (passo 2.5) |
 | Connection string | `appsettings.Development.json` aponta para um Postgres local **com a senha `postgres123` no Git**. A do Supabase **nunca** pode ir para esse arquivo | Fase 4 (passo 4.3) |
 | Testes | Projeto `UnitTests` fora da solução: não compila no `dotnet build` | Fase 2 (passo 2.3) |
-| Git | 55 arquivos de `bin/`/`obj/` ainda versionados; pastas `.postman/` e `postman/` não rastreadas (PC do trabalho) | Fase G |
+| Git | 55 arquivos de `bin/`/`obj/` ainda versionados (por isso o `git status` mostra arquivos de `Tests/.../obj/` modificados depois de todo build: **não** commitar); pastas `.postman/` e `postman/` não rastreadas (PC do trabalho) | Fase G |
 
 ## 💻 Pastas do projeto em cada PC
 
@@ -133,18 +133,21 @@ As decisões técnicas, com os motivos, estão no [`specs/plan.md`](specs/plan.m
 - [x] **2.1** Trocar `<TargetFramework>net9.0</TargetFramework>` por `net10.0` nos 5 projetos (Domain, Application, Infrastructure, WebApi, UnitTests). ✅ 2026-12-18 (commit `cc4858f`)
   - **Aprendido:** SDK (compila, `global.json`) x target framework (onde roda, `.csproj`). Quem referencia precisa estar em versão igual ou maior que quem é referenciado (senão `NU1201` no restore). Todos os projetos na mesma versão.
   - O build mostrou só 4 projetos: o UnitTests não está na solução (passo 2.3).
-- [ ] **2.2** Atualizar pacotes da Microsoft para `10.*` (EF Core, OpenAPI). Regra: pacote ligado ao .NET usa a versão do .NET; **não** usar 11.x, que exige .NET 11.
-  - Tarefa: preencher a coluna "Acompanha o .NET?" e atualizar só esses, pelo terminal.
+- [x] **2.2** Atualizar pacotes da Microsoft para `10.*` (EF Core, OpenAPI). Regra: pacote ligado ao .NET usa a versão do .NET; **não** usar 11.x, que exige .NET 11. ✅ 2026-12-24 (commit `7232972`)
+  - Resultado do `dotnet list package`:
 
-    | Pacote | Projeto | Versão hoje | Acompanha o .NET? |
+    | Pacote | Projeto | Versão resolvida | Acompanha o .NET? |
     |---|---|---|---|
-    | ~~`Microsoft.EntityFrameworkCore.SqlServer`~~ | Infrastructure | `10.*` (atualizado em 23/12) | **Sai**: trocar por `Npgsql.EntityFrameworkCore.PostgreSQL` `10.*` (banco é Supabase) |
-    | `Microsoft.EntityFrameworkCore.Design` | Infrastructure | `9.*` | |
-    | `Microsoft.EntityFrameworkCore.Design` | WebApi | `9.0.1` | |
-    | `Microsoft.AspNetCore.OpenApi` | WebApi | `9.0.16` | |
-    | `MediatR` | Application | `14.1.0` | |
-    | `FluentValidation.DependencyInjectionExtensions` | Application | `12.1.1` | |
-    | `xunit`, `coverlet.collector`, `Microsoft.NET.Test.Sdk` | UnitTests | vários | |
+    | ~~`Microsoft.EntityFrameworkCore.SqlServer`~~ | Infrastructure | — | **Removido**: banco é Supabase |
+    | `Npgsql.EntityFrameworkCore.PostgreSQL` | Infrastructure | `10.0.4` | **Sim, no número principal**: o 10 = feito para o EF Core 10; o final anda sozinho |
+    | `Microsoft.EntityFrameworkCore.Design` | Infrastructure | `10.0.16` | **Sim** (Microsoft, sai junto com o .NET) |
+    | `Microsoft.EntityFrameworkCore.Design` | WebApi | `10.0.16` | **Sim** |
+    | `Microsoft.AspNetCore.OpenApi` | WebApi | `10.0.16` | **Sim** (faz parte do ASP.NET Core) |
+    | `MediatR` | Application | `14.1.0` | **Não** (terceiro, versão própria; licença dupla desde a v13, Community grátis cobre estudo) |
+    | `FluentValidation.DependencyInjectionExtensions` | Application | `12.1.1` | **Não** (terceiro, versão própria) |
+    | `xunit`, `coverlet.collector`, `Microsoft.NET.Test.Sdk` | UnitTests | vários | Ver no passo 2.3, quando o projeto entrar na solução |
+
+  - **Aprendido:** `dotnet list package` mostra só os pacotes de **nível superior** (os que você pediu); o `Microsoft.EntityFrameworkCore` base vem **transitivo** pelo Npgsql (ver com `--include-transitive`). Pacote da Microsoft ou provider do EF = mesmo número principal do .NET; o resto segue a própria versão.
 
   - Comandos:
     ```powershell
@@ -291,6 +294,12 @@ As decisões técnicas, com os motivos, estão no [`specs/plan.md`](specs/plan.m
 
 ---
 
+## ➕ Extras opcionais (depois da Fase 11)
+
+- [ ] **X.1** Reescrever uma query de leitura (por exemplo, "pedidos do dia") com **Dapper** e comparar com a versão em EF Core: SQL gerado, código e desempenho. Ver `specs/conceitos.md`, seção 5.1.
+
+---
+
 ## Fase G — Git e repositório (contínua)
 
 Tarefas de higiene que acompanham todas as fases.
@@ -317,3 +326,4 @@ Tarefas de higiene que acompanham todas as fases.
 | 2026-12-23 | Casa | Definição do projeto em **Spec Driven Development**: criados `specs/constitution.md`, `specs/spec.md` e `specs/plan.md`; roteiro reorganizado até o final (Fases 3 a 11 + Fase G). Modo de aula: Claude mostra e explica, João digita | Diferença entre constituição (regras), spec (o quê/por quê), plano (como) e tarefas (em que ordem) |
 | 2026-12-23 | Casa | Criado `specs/conceitos.md` (Clean Code, SOLID, Clean Architecture, DDD, padrões de projeto) e a seção IV da constituição; cada fase do roteiro passou a listar os conceitos que pratica | DDD tático só onde há regra de negócio significativa (Pedido), não no CRUD (Ingrediente) |
 | 2026-12-23 | Casa | Repositório transformado em cofre do Obsidian: nota `00 - Início.md`, `.obsidian/app.json` versionado (exclui as pastas de código) e o resto da `.obsidian/` ignorado | Uma fonte da verdade só: documentação no repositório, Obsidian como forma de ler e navegar |
+| 2026-12-24 | Casa | Cofre aberto no Obsidian. **Passo 2.2 concluído**: SqlServer removido, Npgsql 10.0.4, EF Design e OpenAPI 10.0.16 (commit `7232972`). Conversa sobre EF Core x Dapper (anotado em `conceitos.md` e no extra X.1) | Pacotes de nível superior x transitivos; quais pacotes acompanham a versão do .NET; ORM completo x micro-ORM |

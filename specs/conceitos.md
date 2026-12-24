@@ -64,6 +64,26 @@ A documentação da Microsoft é clara: os padrões táticos de DDD valem para p
 | **Dependency Injection** | Estrutural | Contêiner do ASP.NET Core | Implementação do princípio D |
 | **Test Data Builder** | Testes | `PedidoBuilder` para montar cenários | Testes curtos e legíveis |
 
+### 5.1 Acesso a dados: EF Core x Dapper
+
+> Analogia: **EF Core é carro automático, Dapper é carro manual.**
+
+| | EF Core (ORM completo) | Dapper (micro-ORM) |
+|---|---|---|
+| Como funciona | Você escreve LINQ; ele gera o SQL | Você escreve o SQL; ele só transforma o resultado em objetos |
+| Produtividade | Alta (CRUD quase sem SQL) | Menor (todo SQL na mão) |
+| Controle do SQL | Menor (pode gerar SQL ruim se descuidar) | Total |
+| Desempenho | Bom (melhorou muito nas últimas versões) | Muito alto, perto do ADO.NET puro |
+| Migrations | Sim | Não |
+| Salvar mudanças | Automático: change tracking + `SaveChanges` (Unit of Work) | Manual: cada `INSERT`/`UPDATE` |
+| Troca de banco | Fácil (troca o provider: foi o passo 2.2) | Difícil (SQL com dialeto do banco) |
+| SQL injection | Parametriza sozinho | Seguro **só** com parâmetros (`@Preco`); nunca concatenar texto |
+
+- **EF Core quando:** há regras de negócio e muitas escritas, você quer migrations e produtividade.
+- **Dapper quando:** consultas pesadas (relatórios, joins complexos), desempenho extremo, banco legado que você não controla.
+- **Os dois juntos (comum com CQRS):** Commands com EF Core, Queries com Dapper.
+- **No ContosoPizza:** só EF Core (regra 14, KISS/YAGNI: uma pizzaria não tem consulta pesada que justifique duas ferramentas). Quando precisar de SQL direto, o próprio EF Core tem `FromSql` e `SqlQuery`. Dapper fica como exercício extra (X.1 no roteiro).
+
 ## 6. Em que fase cada conceito aparece
 
 | Fase | Conceitos praticados |
@@ -87,9 +107,12 @@ A documentação da Microsoft é clara: os padrões táticos de DDD valem para p
 - [Microsoft Learn — Seedwork (classes base, IRepository, IUnitOfWork)](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/seedwork-domain-model-base-classes-interfaces)
 - [Microsoft Learn — Dependency injection in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/dependency-injection)
 - [Microsoft Learn — Options pattern in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/configuration/options)
+- [Microsoft Learn — Entity Framework Core (visão geral)](https://learn.microsoft.com/ef/core/)
+- [Microsoft Learn — Consultas SQL no EF Core (`FromSql`, `SqlQuery`)](https://learn.microsoft.com/ef/core/querying/sql-queries)
 
 ## 8. Histórico
 
 | Data | Mudança |
 |---|---|
 | 2026-12-23 | Primeira versão: Clean Code, SOLID, Clean Architecture, DDD e padrões de projeto, com mapa por fase |
+| 2026-12-24 | Seção 5.1: EF Core x Dapper |
