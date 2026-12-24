@@ -16,9 +16,9 @@
 ## 📍 Onde paramos
 
 - **Fase:** 2 — Migrar para .NET 10
-- **Passo atual:** 2.3 — Incluir o projeto de testes na solução
-- **Branch:** `fix/restaurar-api` (no GitHub desde 2026-12-17; último commit `7232972`)
-- **Próxima ação:** `dotnet sln add Tests/ContosoPizza.UnitTests` e conferir no `dotnet build` que aparecem 5 projetos.
+- **Passo atual:** 2.5 — Dockerfile com as imagens do .NET 10
+- **Branch:** `fix/restaurar-api` (no GitHub desde 2026-12-17; último commit `b466aaf`)
+- **Próxima ação:** no `Dockerfile`, trocar `mcr.microsoft.com/dotnet/sdk:9.0` e `aspnet:9.0` por `10.0`. Com isso a Fase 2 termina.
 
 ---
 
@@ -41,7 +41,7 @@
 | `docker-compose.yml` | Sobe **PostgreSQL 16**, **pgAdmin** e a **API**. Decidido: o Postgres e o pgAdmin saem (dev no Supabase, testes no Testcontainers) | Fase 4 |
 | `Dockerfile` | Usa a imagem `sdk:9.0`: compila com .NET 9 | Fase 2 (passo 2.5) |
 | Connection string | `appsettings.Development.json` aponta para um Postgres local **com a senha `postgres123` no Git**. A do Supabase **nunca** pode ir para esse arquivo | Fase 4 (passo 4.3) |
-| Testes | Projeto `UnitTests` fora da solução: não compila no `dotnet build` | Fase 2 (passo 2.3) |
+| Testes | ✅ `UnitTests` na solução desde o passo 2.3 (commit `b466aaf`), mas **ainda sem nenhum teste** (sem arquivos `.cs`) | Fase 5 (passo 5.3) |
 | Git | 55 arquivos de `bin/`/`obj/` ainda versionados (por isso o `git status` mostra arquivos de `Tests/.../obj/` modificados depois de todo build: **não** commitar); pastas `.postman/` e `postman/` não rastreadas (PC do trabalho) | Fase G |
 
 ## 💻 Pastas do projeto em cada PC
@@ -160,8 +160,10 @@ As decisões técnicas, com os motivos, estão no [`specs/plan.md`](specs/plan.m
   - Regra: todos os pacotes da família EF Core (`Microsoft.EntityFrameworkCore.*` e o `Npgsql.EntityFrameworkCore.PostgreSQL`) na **mesma** versão principal.
   - Conferir com `dotnet build` e `dotnet list package` (todos os `Microsoft.*` em `10.0.x`).
   - Pendência visual: no `ContosoPizza.WebApi.csproj`, o bloco do `Design` foi colado com TAB; alinhar com espaços.
-- [ ] **2.3** Incluir o projeto de testes na solução (`dotnet sln add Tests/ContosoPizza.UnitTests`). Hoje ele está fora.
-- [ ] **2.4** `dotnet build` com 0 erros.
+- [x] **2.3** Incluir o projeto de testes na solução (`dotnet sln add Tests/ContosoPizza.UnitTests`). ✅ 2026-12-24 (commit `b466aaf`)
+  - **Aprendido:** o `.sln` é só a lista de projetos; o `dotnet build` compila apenas o que está nela. O `dotnet sln add` cria a pasta de solução `Tests` (só visual). O diff grande do `.sln` era fim de linha (CRLF x LF); a mudança real foram 17 linhas (`git diff --ignore-all-space`).
+- [x] **2.4** `dotnet build` com 0 erros. ✅ 2026-12-24 — 5 projetos em `net10.0`, 0 erros, 0 avisos.
+  - **Aprendido:** o build segue a ordem das **dependências**, não a do `.sln`: Domain → Application → UnitTests / Infrastructure → WebApi (a regra de dependência da Clean Architecture na prática).
 - [ ] **2.5** `Dockerfile`: trocar as imagens `mcr.microsoft.com/dotnet/sdk:9.0` e `aspnet:9.0` pelas versões `10.0`.
 
 ---
@@ -326,4 +328,5 @@ Tarefas de higiene que acompanham todas as fases.
 | 2026-12-23 | Casa | Definição do projeto em **Spec Driven Development**: criados `specs/constitution.md`, `specs/spec.md` e `specs/plan.md`; roteiro reorganizado até o final (Fases 3 a 11 + Fase G). Modo de aula: Claude mostra e explica, João digita | Diferença entre constituição (regras), spec (o quê/por quê), plano (como) e tarefas (em que ordem) |
 | 2026-12-23 | Casa | Criado `specs/conceitos.md` (Clean Code, SOLID, Clean Architecture, DDD, padrões de projeto) e a seção IV da constituição; cada fase do roteiro passou a listar os conceitos que pratica | DDD tático só onde há regra de negócio significativa (Pedido), não no CRUD (Ingrediente) |
 | 2026-12-23 | Casa | Repositório transformado em cofre do Obsidian: nota `00 - Início.md`, `.obsidian/app.json` versionado (exclui as pastas de código) e o resto da `.obsidian/` ignorado | Uma fonte da verdade só: documentação no repositório, Obsidian como forma de ler e navegar |
+| 2026-12-24 | Casa | Quadro ContosoPizza no Trello (um card por fase) e protótipo no Figma (5 telas mobile + painel do atendente). **Passo 2.3 concluído** (commit `b466aaf`). Prompt de início de sessão salvo no projeto "c#" do Claude | `.sln` x `.csproj`; fim de linha CRLF x LF; memória do projeto fica no repositório, não na conversa |
 | 2026-12-24 | Casa | Cofre aberto no Obsidian. **Passo 2.2 concluído**: SqlServer removido, Npgsql 10.0.4, EF Design e OpenAPI 10.0.16 (commit `7232972`). Conversa sobre EF Core x Dapper (anotado em `conceitos.md` e no extra X.1) | Pacotes de nível superior x transitivos; quais pacotes acompanham a versão do .NET; ORM completo x micro-ORM |
