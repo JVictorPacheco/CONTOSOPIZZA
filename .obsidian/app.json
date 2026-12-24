@@ -1,0 +1,17 @@
+{
+  "userIgnoreFilters": [
+    "src/",
+    "Tests/",
+    "bin/",
+    "obj/",
+    "ContosoPizza/",
+    "Properties/",
+    ".vs/",
+    ".postman/",
+    "postman/"
+  ],
+  "useMarkdownLinks": true,
+  "newLinkFormat": "relative",
+  "alwaysUpdateLinks": true,
+  "showUnsupportedFiles": false
+}

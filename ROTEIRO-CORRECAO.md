@@ -1,55 +1,77 @@
-# Roteiro de correção do ContosoPizza
+# Roteiro do ContosoPizza (tarefas e memória)
 
 > **Como usamos este arquivo**
-> - Ele é a **especificação** do trabalho: diz o que fazer, em que ordem e quando cada parte está pronta.
-> - **João escreve o código.** O Claude explica o conceito, revisa e aponta o próximo passo, mas não entrega a solução pronta.
-> - Ao terminar um passo, marque `[x]`, atualize **📍 Onde paramos** e anote no **Diário de sessões**.
-> - Para retomar em outra conversa, diga: *"Continue o ContosoPizza pelo `ROTEIRO-CORRECAO.md`"*.
+> - O projeto segue **Spec Driven Development**. Os documentos em `specs/` mandam neste roteiro:
+>   - [`specs/constitution.md`](specs/constitution.md): regras inegociáveis;
+>   - [`specs/spec.md`](specs/spec.md): o quê e por quê (negócio);
+>   - [`specs/plan.md`](specs/plan.md): como (técnica);
+>   - [`specs/conceitos.md`](specs/conceitos.md): Clean Code, SOLID, Clean Architecture, DDD e padrões de projeto, e em que fase cada um é praticado.
+> - Este arquivo é a **lista de tarefas** (fases e passos) e a **memória** (onde paramos, estado atual, diário).
+> - **Modo de aula:** o Claude mostra o código no chat e explica cada parte; o João digita, compila e mostra o resultado. Ao terminar um passo, marcamos `[x]` e atualizamos **📍 Onde paramos** e o **Diário**.
+> - **Obsidian:** o repositório é um cofre. Abra a pasta `CONTOSOPIZZA` como cofre e comece pela nota [`00 - Início`](00%20-%20Início.md).
+> - Para retomar em outra conversa: *"Continue o ContosoPizza pelo `ROTEIRO-CORRECAO.md`"*.
 
 ---
 
 ## 📍 Onde paramos
 
 - **Fase:** 2 — Migrar para .NET 10
-- **Passo atual:** 2.2 — Atualizar os pacotes da Microsoft para `10.*`
-- **Branch:** `fix/restaurar-api` (no GitHub desde 2026-12-17; último commit `cc4858f`)
-- **Próxima ação:** no **PC de casa**, sincronizar a branch (ver "Primeira vez no PC de casa" abaixo); depois preencher a tabela de pacotes (quais acompanham o .NET) e atualizar só esses com `dotnet add ... package ... --version 10.*`.
+- **Passo atual:** 2.2 — Atualizar os pacotes (EF Core e OpenAPI para `10.*`, SqlServer → Npgsql)
+- **Branch:** `fix/restaurar-api` (no GitHub desde 2026-12-17; último commit `8b25d8f`)
+- **Próxima ação:** terminar o 2.2: trocar o `SqlServer` pelo `Npgsql.EntityFrameworkCore.PostgreSQL` 10.* e levar os outros pacotes `Microsoft.*` para 10.*; preencher a tabela de pacotes.
 
-### Primeira vez no PC de casa
-```powershell
-cd "$HOME\Documents\Projeto c#\CONTOSOPIZZA"
-git status                 # deve mostrar só global.json e desktop.ini; se aparecer .cs alterado, PARE
-Remove-Item global.json    # o mesmo arquivo vem do GitHub
-git fetch
-git switch fix/restaurar-api
-git branch -u origin/fix/restaurar-api
-git pull
-git log --oneline -5       # no topo: "docs: adiciona roteiro..." e logo abaixo cc4858f
-dotnet --version           # 10.0.x
-dotnet build               # 4 projetos net10.0 com êxito
-```
+---
+
+## 🧠 Memória: como o projeto está hoje
+
+> Foto rápida do estado real do código. Atualize sempre que algo daqui mudar.
+> Última conferência: 2026-12-23 (PC de casa).
+
+| Assunto | Estado atual | Onde vai ser resolvido |
+|---|---|---|
+| Compilação | ✅ 4 projetos compilam em `net10.0` (SDK 10.0.405 via `global.json`) | — |
+| Escopo | Definido em 2026-12-23: cardápio, ingredientes, clientes, pedidos com personalização, pagamento e entrega simulados (`specs/spec.md`). Hoje só existe o cardápio (entidade `Pizza`) | Fases 5 a 8 |
+| Arquitetura | Decidido: **CQRS com MediatR** + FluentValidation, Controllers. Hoje o MediatR está instalado, mas não há comandos nem handlers; o controller chama o repositório direto | Fases 3 e 5 |
+| Banco escolhido | **Supabase** (PostgreSQL gerenciado). Provider do EF Core: **Npgsql**. Testes com Testcontainers | Fase 4 |
+| SQL Server | ❌ **Nunca foi usado**: não há `UseSqlServer`, `AddDbContext` nem migrations. O pacote `Microsoft.EntityFrameworkCore.SqlServer` era só sobra no `.csproj` | Removido no passo 2.2 |
+| `Program.cs` | Modelo "weatherforecast": não registra controllers, `DbContext` nem repositórios | Fase 3 |
+| `ApplicationDbContext` | Existe na Infrastructure, mas ninguém o registra | Fase 3 / 4 |
+| Migrations | Nenhuma (foram apagadas) | Fase 4 (passo 4.5) |
+| Persistência | `SaveChangesAsync` do repositório está comentado: nada seria gravado | Fase 4 (passo 4.4) |
+| `docker-compose.yml` | Sobe **PostgreSQL 16**, **pgAdmin** e a **API**. Decidido: o Postgres e o pgAdmin saem (dev no Supabase, testes no Testcontainers) | Fase 4 |
+| `Dockerfile` | Usa a imagem `sdk:9.0`: compila com .NET 9 | Fase 2 (passo 2.5) |
+| Connection string | `appsettings.Development.json` aponta para um Postgres local **com a senha `postgres123` no Git**. A do Supabase **nunca** pode ir para esse arquivo | Fase 4 (passo 4.3) |
+| Testes | Projeto `UnitTests` fora da solução: não compila no `dotnet build` | Fase 2 (passo 2.3) |
+| Git | 55 arquivos de `bin/`/`obj/` ainda versionados; pastas `.postman/` e `postman/` não rastreadas (PC do trabalho) | Fase G |
+
+## 💻 Pastas do projeto em cada PC
+
+| PC | Pasta em uso | Observação |
+|---|---|---|
+| Trabalho (cmrjd10) | `C:\Users\jpacheco.CAMARJ.001\Documents\CSharp-DotNet\CONTOSOPIZZA` | SDKs 9.0.316, 10.0.405, 11.0.101 |
+| Casa (cmrjdn14) | `C:\Users\Camarj\source\repos\JVictorPacheco\CONTOSOPIZZA` | Clonado em 2026-12-23. A pasta antiga `Documents\Projeto c#\CONTOSOPIZZA` está desatualizada e pode ser apagada (não tem nada que não esteja no GitHub) |
+
+**Rotina com dois PCs:** chegou → `git pull`. Vai sair → `git add` (arquivos específicos), `git commit`, `git push`.
 
 ---
 
 ## 🎯 Objetivo final
 
-A API do ContosoPizza **compila, roda, grava no PostgreSQL e passa nos testes**, no .NET 10 (LTS), com o repositório limpo, e tudo isso vai para a `main` por Pull Request.
+A pizzaria completa do `specs/spec.md` (cardápio, ingredientes, clientes, pedidos com personalização, pagamento e entrega simulados), em **.NET 10** com **CQRS**, gravando no **Supabase**, com testes unitários e de integração, autenticação JWT, CI, publicada na nuvem e com o front Blazor. Tudo entrando na `main` por Pull Request, e o João entendendo cada linha.
 
 ## Decisões já tomadas
 
-| Decisão | Motivo |
+As decisões técnicas, com os motivos, estão no [`specs/plan.md`](specs/plan.md). As de negócio, no [`specs/spec.md`](specs/spec.md). Resumo das que já afetam o trabalho:
+
+| Decisão | Onde está |
 |---|---|
-| .NET 10 (LTS) com `global.json` (`10.0.100` + `latestFeature`) | .NET 8 e 9 saíram de suporte em 10/11/2026; o 10 tem suporte até nov/2028. O `global.json` impede o SDK 11 de ser usado por engano. |
-| Trabalhar na branch `fix/restaurar-api` | A `main` não compila; nada vai para ela sem PR. |
-| Corrigir um erro por vez e compilar só no fim da fase 1 | Para entender cada erro, em vez de olhar 30 mensagens de uma vez. |
-| Banco: **PostgreSQL no Supabase** (decidido em 2026-12-18) | Desejo do João. O Supabase é um PostgreSQL gerenciado na nuvem, então o provider do EF Core continua sendo o **Npgsql**. Detalhes na Fase 4. |
-
-## Ambiente
-
-| PC | Pasta | SDKs instalados |
-|---|---|---|
-| Trabalho (cmrjd10) | `Documents\CSharp-DotNet\CONTOSOPIZZA` | 9.0.316, **10.0.405**, 11.0.101 |
-| Casa (cmrjdn14) | `Documents\Projeto c#\CONTOSOPIZZA` | **10.0.405**, 11.0.100 |
+| .NET 10 (LTS) com `global.json` | constitution (regra 8), plan §1 |
+| Branch `fix/restaurar-api`; `main` só por PR | constitution (regra 16) |
+| Banco Supabase; testes com Testcontainers | constitution (regra 11), plan §5 e §6 |
+| CQRS com MediatR + FluentValidation; Controllers | plan §1 e §2 |
+| Escopo completo da pizzaria | spec §4 |
+| Sabor + preço por tamanho; personalização por adicionar/remover | spec §5 |
+| JWT só na fase final (perfis Cliente e Atendente) | spec §2, plan §1 |
 
 ---
 
@@ -116,7 +138,7 @@ A API do ContosoPizza **compila, roda, grava no PostgreSQL e passa nos testes**,
 
     | Pacote | Projeto | Versão hoje | Acompanha o .NET? |
     |---|---|---|---|
-    | `Microsoft.EntityFrameworkCore.SqlServer` | Infrastructure | `9.*` | |
+    | ~~`Microsoft.EntityFrameworkCore.SqlServer`~~ | Infrastructure | `10.*` (atualizado em 23/12) | **Sai**: trocar por `Npgsql.EntityFrameworkCore.PostgreSQL` `10.*` (banco é Supabase) |
     | `Microsoft.EntityFrameworkCore.Design` | Infrastructure | `9.*` | |
     | `Microsoft.EntityFrameworkCore.Design` | WebApi | `9.0.1` | |
     | `Microsoft.AspNetCore.OpenApi` | WebApi | `9.0.16` | |
@@ -124,65 +146,163 @@ A API do ContosoPizza **compila, roda, grava no PostgreSQL e passa nos testes**,
     | `FluentValidation.DependencyInjectionExtensions` | Application | `12.1.1` | |
     | `xunit`, `coverlet.collector`, `Microsoft.NET.Test.Sdk` | UnitTests | vários | |
 
-  - Exemplo: `dotnet add src/ContosoPizza.Infrastructure package Microsoft.EntityFrameworkCore.SqlServer --version 10.*`
+  - Comandos:
+    ```powershell
+    dotnet remove src/ContosoPizza.Infrastructure package Microsoft.EntityFrameworkCore.SqlServer
+    dotnet add src/ContosoPizza.Infrastructure package Npgsql.EntityFrameworkCore.PostgreSQL --version 10.*
+    dotnet add src/ContosoPizza.Infrastructure package Microsoft.EntityFrameworkCore.Design --version 10.*
+    dotnet add src/ContosoPizza.WebApi package Microsoft.EntityFrameworkCore.Design --version 10.*
+    dotnet add src/ContosoPizza.WebApi package Microsoft.AspNetCore.OpenApi --version 10.*
+    ```
+  - Regra: todos os pacotes da família EF Core (`Microsoft.EntityFrameworkCore.*` e o `Npgsql.EntityFrameworkCore.PostgreSQL`) na **mesma** versão principal.
   - Conferir com `dotnet build` e `dotnet list package` (todos os `Microsoft.*` em `10.0.x`).
   - Pendência visual: no `ContosoPizza.WebApi.csproj`, o bloco do `Design` foi colado com TAB; alinhar com espaços.
 - [ ] **2.3** Incluir o projeto de testes na solução (`dotnet sln add Tests/ContosoPizza.UnitTests`). Hoje ele está fora.
 - [ ] **2.4** `dotnet build` com 0 erros.
+- [ ] **2.5** `Dockerfile`: trocar as imagens `mcr.microsoft.com/dotnet/sdk:9.0` e `aspnet:9.0` pelas versões `10.0`.
 
 ---
 
-## Fase 3 — A API de pé
+## Fase 3 — Fundação da API
 
-**Pronto quando:** `dotnet run` sobe a API, a página do OpenAPI abre e `GET /api/pizzas` responde (mesmo que vazio).
+🧩 **Conceitos:** DI e princípio D (SOLID), responsabilidade única, Pipeline (`ValidationBehaviour`), tratamento de erros centralizado.
 
-- [ ] **3.1** Ler o `Program.cs` atual: ele voltou a ser o modelo "weatherforecast" e não registra controllers, banco nem repositórios.
-- [ ] **3.2** Registrar os controllers (`AddControllers` / `MapControllers`) e remover o weatherforecast.
-- [ ] **3.3** Registrar os serviços de cada camada (DbContext, repositório, MediatR, FluentValidation). Conceito: injeção de dependência e métodos de extensão `AddApplication()` / `AddInfrastructure()`.
-- [ ] **3.4** OpenAPI para testar (`AddOpenApi` / `MapOpenApi`).
-- [ ] **3.5** Rodar e chamar `GET /api/pizzas` pelo `ContosoPizza.http` ou pelo Bruno (pasta `ContosoPizza/`).
-- [ ] **3.6** Tratador global de exceções: `IExceptionHandler` + `AddProblemDetails` convertendo `NotFoundException` em **404** e erros de validação em **400**.
+**Pronto quando:** `dotnet run` sobe a API, o Scalar abre, `GET /api/pizzas` responde e um erro devolve ProblemDetails.
 
----
-
-## Fase 4 — Banco de dados
-
-**Pronto quando:** `POST` cria uma pizza no PostgreSQL e `GET` a devolve depois de reiniciar a API.
-
-- [ ] **4.1** Banco decidido: **Supabase** (PostgreSQL gerenciado). Hoje o projeto só referencia **SqlServer** e o `docker-compose.yml` sobe um PostgreSQL local. A branch `feat-pizza` já tinha o Npgsql. Neste passo:
-  - criar o projeto no Supabase e pegar a connection string (estudar na documentação do Supabase qual usar com o EF Core: conexão direta ou pelo *pooler*, e em qual modo);
-  - decidir o papel do PostgreSQL do `docker-compose.yml`: manter como banco local de desenvolvimento/testes (sem internet, sem custo) ou remover;
-  - lembrar que os testes de integração (Fase 5) devem usar um banco descartável, não o Supabase.
-- [ ] **4.2** Trocar o provider (pacote `Npgsql.EntityFrameworkCore.PostgreSQL` versão 10.* e `UseNpgsql`).
-- [ ] **4.3** Connection string do Supabase via **user-secrets** em desenvolvimento e variável de ambiente em produção. A senha do Supabase **nunca** vai para o `appsettings.json` nem para o Git.
-- [ ] **4.4** Persistência: hoje o `SaveChangesAsync` do repositório está comentado, então nada é gravado. Decidir onde salvar (no repositório ou num Unit of Work) e implementar.
-- [ ] **4.5** As migrations foram apagadas. Criar a migration inicial (`dotnet ef migrations add Inicial`) e aplicar (`dotnet ef database update`).
-- [ ] **4.6** `docker compose up -d postgres`, rodar a API e testar criar, listar, atualizar e excluir.
+- [ ] **3.1** Ler o `Program.cs` atual (modelo "weatherforecast") e entender o pipeline do ASP.NET Core: `builder` (serviços) x `app` (middlewares).
+- [ ] **3.2** Registrar controllers (`AddControllers` / `MapControllers`) e remover o weatherforecast.
+- [ ] **3.3** Métodos de extensão de DI por camada: `AddApplication()` (MediatR, validators, `ValidationBehaviour`) e `AddInfrastructure(configuration)`.
+- [ ] **3.4** OpenAPI nativo (`AddOpenApi` / `MapOpenApi`) + Scalar (`Scalar.AspNetCore`) só em desenvolvimento.
+- [ ] **3.5** Exceções da aplicação: criar `DomainException` (Domain) e `ConflictException` (Application), ao lado da `NotFoundException`.
+- [ ] **3.6** Tratador global: `IExceptionHandler` + `AddProblemDetails`, com o mapa de erros do plan §4 (400, 404, 409, 500).
+- [ ] **3.7** Rodar e testar pelo `ContosoPizza.http` ou Bruno.
 
 ---
 
-## Fase 5 — Testes
+## Fase 4 — Banco de dados no Supabase
 
-**Pronto quando:** `dotnet test` passa.
+🧩 **Conceitos:** Repository, Unit of Work, persistence ignorance, Options e configuração segura.
 
-- [ ] **5.1** Rodar os testes que existem e ler os resultados.
-- [ ] **5.2** Ver o que a branch `fix-pizza` tinha de testes e trazer o que fizer sentido.
-- [ ] **5.3** Pelo menos um teste por regra de negócio da pizza.
+**Pronto quando:** `POST` cria uma pizza no Supabase e `GET` a devolve depois de reiniciar a API.
+
+- [ ] **4.1** Criar o projeto no Supabase e escolher a forma de conexão (plan, decisão em aberto 6), conferindo a documentação do Supabase e do Npgsql.
+- [ ] **4.2** `AddDbContext` com `UseNpgsql` dentro do `AddInfrastructure`, lendo `ConnectionStrings:ContosoPizza`.
+- [ ] **4.3** Connection string em **user-secrets**; tirar do `appsettings.Development.json` a connection string com a senha `postgres123`.
+- [ ] **4.4** Persistência com **Unit of Work** (`IUnitOfWork` na Application, implementado pelo `ApplicationDbContext`); limpar o `SaveChangesAsync` comentado do repositório.
+- [ ] **4.5** Ferramenta `dotnet-ef` 10.*, migration inicial e `database update` no Supabase.
+- [ ] **4.6** Tirar o PostgreSQL e o pgAdmin do `docker-compose.yml`.
+- [ ] **4.7** Testar criar, listar, atualizar e desativar contra o Supabase.
 
 ---
 
-## Fase 6 — Repositório limpo e entrega
+## Fase 5 — Cardápio em CQRS, testes e primeiro PR
 
-**Pronto quando:** PR aberto, revisado e com merge na `main`.
+🧩 **Conceitos:** Clean Code na entidade (enum, DRY, guard clauses), entidade rica, CQRS + Mediator, testes de unidade e de arquitetura.
 
-- [x] **6.1** `desktop.ini` no `.gitignore` e os 21 que tinham entrado no commit `c437d11` removidos do Git com `git rm --cached "*desktop.ini"` (commit `a5a4e9d`). ✅ 2026-12-17
+**Pronto quando:** o cardápio segue o spec §5.1, tem testes unitários e de integração passando, e o PR da `fix/restaurar-api` está na `main`.
+
+- [ ] **5.1** Resolver as decisões em aberto 1 (`Pizza` → `Sabor`?) e 2 (tipo de massa) do plan.
+- [ ] **5.2** Domínio: `Tamanho` vira enum; preço por tamanho; ingredientes padrão ficam para a Fase 6; regras lançando `DomainException`; `Atualizar` passa a tratar o tipo de massa.
+- [ ] **5.3** Testes unitários do domínio (aproveitar o `PizzaTests.cs` da branch `fix-pizza`).
+- [ ] **5.4** Comandos e consultas com MediatR: criar, atualizar, desativar, ativar, listar ativos, listar todos, obter por id; validators com FluentValidation.
+- [ ] **5.5** Controller usando só o `ISender`; respostas com o DTO atualizado (incluindo tipo de massa e preços).
+- [ ] **5.6a** Teste de arquitetura: garantir que o Domain não referencia outros projetos nem pacotes.
+- [ ] **5.6** Projeto de testes de integração: `WebApplicationFactory` + Testcontainers (PostgreSQL).
+- [ ] **5.7** Nova migration com o modelo do cardápio.
+- [ ] **5.8** Higiene do Git antes do PR (ver Fase G).
+- [ ] **5.9** Abrir o **Pull Request** `fix/restaurar-api` → `main`, revisar e fazer o merge.
+
+---
+
+## Fase 6 — Ingredientes  (branch `feat/ingredientes`)
+
+🧩 **Conceitos:** agregado simples, relação muitos-para-muitos, linguagem ubíqua.
+
+**Pronto quando:** spec §4.2 e §5.2 implementados, com testes, e PR na `main`.
+
+- [ ] **6.1** Entidade `Ingrediente` e regras (spec §5.2); testes de domínio.
+- [ ] **6.2** CRUD de ingredientes (comandos, consultas, validators, controller).
+- [ ] **6.3** Ingredientes padrão do sabor (relação muitos-para-muitos no EF Core); regra "pelo menos um ingrediente padrão".
+- [ ] **6.4** Consultar a branch `feature/ingrediente-complete` e aproveitar o que fizer sentido.
+- [ ] **6.5** Migration, testes de integração e PR.
+
+---
+
+## Fase 7 — Clientes  (branch `feat/clientes`)
+
+🧩 **Conceitos:** Value Object (`Endereco`), invariantes.
+
+**Pronto quando:** spec §4.3 e §5.3 implementados, com testes, e PR na `main`.
+
+- [ ] **7.1** Entidade `Cliente` com endereços (um principal); regras e testes de domínio.
+- [ ] **7.2** Comandos e consultas: cadastrar, atualizar, adicionar endereço, definir principal, obter.
+- [ ] **7.3** Migration, testes de integração e PR.
+
+---
+
+## Fase 8 — Pedidos, pagamento e entrega  (branch `feat/pedidos`)
+
+🧩 **Conceitos:** raiz de agregado, State, Strategy, Factory Method, Domain Events (opcional), Test Data Builder.
+
+**Pronto quando:** spec §4.4 a §4.6 e §5.4 a §5.6 implementados, com teste para cada regra e cada transição de status, e PR na `main`.
+
+- [ ] **8.1** Resolver as decisões em aberto 4 (taxa de entrega) e 5 (limite de quantidade, dobro de ingrediente).
+- [ ] **8.2** `Pedido` e `ItemPedido`: personalização (adicionais e removidos), preços congelados, cálculo do total; testes.
+- [ ] **8.3** Pagamento simulado (Pix, Cartão, Dinheiro com troco) e confirmação de pagamento; testes.
+- [ ] **8.4** Máquina de status no domínio com histórico; testes de todas as transições permitidas e proibidas.
+- [ ] **8.5** Comandos e consultas: criar pedido, confirmar pagamento, iniciar preparo, despachar, entregar, cancelar, listar, obter.
+- [ ] **8.6** Migration, testes de integração e PR.
+
+---
+
+## Fase 9 — Autenticação JWT
+
+🧩 **Conceitos:** autorização separada do domínio (responsabilidade única).
+
+**Pronto quando:** rotas protegidas por perfil (spec §2), testes de autorização passando e PR na `main`.
+
+- [ ] **9.1** `AddAuthentication().AddJwtBearer()` e tokens de desenvolvimento com `dotnet user-jwts`.
+- [ ] **9.2** Políticas por perfil: **Cliente** e **Atendente**.
+- [ ] **9.3** O cliente só vê e cancela os próprios pedidos (o id vem do token).
+- [ ] **9.4** Botão de autorização no Scalar; testes de 401 e 403; PR.
+
+---
+
+## Fase 10 — Entrega: Docker, CI e nuvem
+
+🧩 **Conceitos:** automação como garantia das regras da constituição.
+
+**Pronto quando:** a API está publicada na nuvem usando o Supabase, e todo PR roda build e testes automaticamente.
+
+- [ ] **10.1** GitHub Actions: `setup-dotnet` lendo o `global.json`, `dotnet build` e `dotnet test` (com Testcontainers) em todo push e PR.
+- [ ] **10.2** `Dockerfile` final e teste local do container.
+- [ ] **10.3** Escolher o provedor (plan, decisão em aberto 3) e publicar, com a connection string em variável de ambiente/cofre.
+- [ ] **10.4** Teste de fumaça na API publicada.
+
+---
+
+## Fase 11 — Front-end Blazor
+
+**Pronto quando:** o `ContosoPizza.Web` (curso de Blazor) funciona contra esta API.
+
+- [ ] **11.1** Comparar os contratos (rotas e DTOs) que o curso usa com os desta API e listar as diferenças.
+- [ ] **11.2** Adaptar o front: cardápio, pedido com personalização, acompanhamento de status.
+- [ ] **11.3** Login com JWT no front.
+
+---
+
+## Fase G — Git e repositório (contínua)
+
+Tarefas de higiene que acompanham todas as fases.
+
+- [x] **G.1** `desktop.ini` no `.gitignore` e os 21 que tinham entrado no commit `c437d11` removidos do Git com `git rm --cached "*desktop.ini"` (commit `a5a4e9d`). ✅ 2026-12-17
   - **Aprendido:** `.gitignore` só impede rastrear arquivos novos; o que já está no Git sai com `git rm --cached` (continua no disco). Ler o `git status` antes de todo commit.
-- [ ] **6.2** Os 55 arquivos de `bin/` e `obj/` foram commitados **antes** da regra existir, e o `.gitignore` não vale para o que já está no Git. Tirá-los com `git rm -r --cached`, sem apagar do disco.
-- [ ] **6.3** Os `desktop.ini` dentro de `.git/refs` (criados pelo Windows na pasta Documentos) geram os avisos `ignoring broken ref`. Remover esses arquivos.
-- [ ] **6.4** Commits pequenos, com mensagens claras (ex.: `fix: corrige construtor do NotFoundException`).
-- [x] **6.5a** `git push -u origin fix/restaurar-api` ✅ 2026-12-17
-- [ ] **6.5b** Abrir o Pull Request (só no fim, com a API rodando e testada).
-- [ ] **6.6** Sincronizar o PC de casa (`git fetch` + `git switch fix/restaurar-api`).
+- [ ] **G.2** Tirar do Git os 55 arquivos de `bin/` e `obj/` versionados antes da regra existir (`git rm -r --cached`), sem apagar do disco. Também `.DS_Store`.
+- [ ] **G.3** Remover os `desktop.ini` de dentro de `.git/refs` (PC do trabalho), que geram os avisos `ignoring broken ref`.
+- [ ] **G.4** Decidir sobre as pastas `.postman/` e `postman/` (versionar as coleções ou ignorar).
+- [x] **G.5** `git push -u origin fix/restaurar-api` ✅ 2026-12-17
+- [x] **G.6** PC de casa sincronizado (novo clone em `source\repos`). ✅ 2026-12-23
+- Prática contínua: commits pequenos no padrão `feat:` / `fix:` / `chore:` / `docs:`.
 
 ---
 
@@ -193,3 +313,7 @@ A API do ContosoPizza **compila, roda, grava no PostgreSQL e passa nos testes**,
 | 2026-12 (antes) | Casa | Branch criada, `global.json` explicado e criado | Para que serve o `global.json` e o `rollForward` |
 | 2026-12-16 | Trabalho | `global.json` criado; SDK 10.0.405 instalado; roteiro criado; passos 1.1, 1.2, 1.3 e 1.5 concluídos; build com 0 erros; branch enviada ao GitHub; `desktop.ini` fora do Git | O `global.json` bloqueia em vez de usar outro SDK; `: base(...)` vem antes do corpo do construtor |
 | 2026-12-18 | Trabalho | Passo 1.4: `.csproj` duplicado removido. **Fase 1 concluída**. Passo 2.1: projetos em `net10.0`. Decidido usar Supabase. Roteiro movido de `docs/` para a raiz, para ir ao Git | Projeto de destino x de inicialização no `dotnet ef`; OpenAPI nativo x Swashbuckle |
+| 2026-12-23 | Casa | Novo clone em `source\repos`, sincronizado com o GitHub. Passo 2.2 iniciado. Investigado o banco: SQL Server nunca foi usado; criada a seção "🧠 Memória" | `Solicitado` x `Resolvido` no `dotnet list package`; pacotes da família EF Core na mesma versão |
+| 2026-12-23 | Casa | Definição do projeto em **Spec Driven Development**: criados `specs/constitution.md`, `specs/spec.md` e `specs/plan.md`; roteiro reorganizado até o final (Fases 3 a 11 + Fase G). Modo de aula: Claude mostra e explica, João digita | Diferença entre constituição (regras), spec (o quê/por quê), plano (como) e tarefas (em que ordem) |
+| 2026-12-23 | Casa | Criado `specs/conceitos.md` (Clean Code, SOLID, Clean Architecture, DDD, padrões de projeto) e a seção IV da constituição; cada fase do roteiro passou a listar os conceitos que pratica | DDD tático só onde há regra de negócio significativa (Pedido), não no CRUD (Ingrediente) |
+| 2026-12-23 | Casa | Repositório transformado em cofre do Obsidian: nota `00 - Início.md`, `.obsidian/app.json` versionado (exclui as pastas de código) e o resto da `.obsidian/` ignorado | Uma fonte da verdade só: documentação no repositório, Obsidian como forma de ler e navegar |
